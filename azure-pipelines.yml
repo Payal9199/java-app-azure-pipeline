@@ -1,0 +1,46 @@
+
+trigger:
+- main
+
+pool:
+  name: Default
+  demands: Agent.Name -equals azure-pipeline-agent
+
+
+stages: 
+  # - stage: Build
+  #   jobs: 
+  #     - job: MavenBuild
+  #       steps:
+         
+
+
+  - stage: SonarQubeAnalaysis
+    jobs:
+      - job: SonarQube
+        steps:
+          - task: SonarQubePrepare@7
+            inputs:
+              SonarQube: 'sonarqube-connection'
+              scannerMode: 'other'
+              extraProperties: |
+                sonar.java.binaries=target/classes
+                sonar.projectKey=spring-petclinic
+                sonar.projectName=spring-petclinic
+                sonar.branch.name=
+          - script: echo "Building app using Maven"
+          - task: Maven@4
+            inputs:
+              azureSubscription: 'Azure subscription 1(0879e13c-9acf-4be1-bc10-30b8bd6a97e7)'
+              mavenPomFile: 'pom.xml'
+              goals: 'clean verify sonar:sonar'
+              publishJUnitResults: true
+              testResultsFiles: '**/surefire-reports/TEST-*.xml'
+              javaHomeOption: 'JDKVersion'
+          - task: SonarQubePublish@7
+            inputs:
+              pollingTimeoutSec: '300'
+              
+
+
+    
