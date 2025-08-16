@@ -25,15 +25,14 @@ stages:
               scannerMode: 'other'
               extraProperties: |
                 sonar.java.binaries=target/classes
-                sonar.projectKey=spring-petclinic
-                sonar.projectName=spring-petclinic
-                sonar.branch.name=
+                sonar.projectKey=pet-clinic
+                sonar.projectName=Pet Clinic
           - script: echo "Building app using Maven"
           - task: Maven@4
             inputs:
               azureSubscription: 'Azure subscription 1(0879e13c-9acf-4be1-bc10-30b8bd6a97e7)'
               mavenPomFile: 'pom.xml'
-              goals: 'clean verify sonar:sonar'
+              goals: 'clean verify sonar:sonar -Dsonar.branch.name='
               publishJUnitResults: true
               testResultsFiles: '**/surefire-reports/TEST-*.xml'
               javaHomeOption: 'JDKVersion'
