@@ -8,6 +8,7 @@ pool:
 
 variables:
   containerRegistryConnection: 'ACR Connection'
+  containerRegistry: 'moazfarrag.azurecr.io'
   repository: 'pet-clinic'
   tag: '$(Build.BuildId)'
 
@@ -43,7 +44,7 @@ stages:
               pollingTimeoutSec: '300'
               
   - stage: DockerBuild
-    displayName: 'Build & Scan Docker Image'
+    displayName: 'Build Docker Image'
     jobs:
       - job: DockerBuild
         steps: 
@@ -55,6 +56,20 @@ stages:
             command: 'build'
             Dockerfile: 'Dockerfile'
             buildContext: '.'
-         
+
+  - stage: Trivy
+    displayName: 'Scan Docker Image using Trivy'
+    dependsOn: DockerBuild
+    jobs:
+      - job: Trivy
+        steps:
+          - task: Bash@3
+            inputs:
+              targetType: 'inline'
+              script: |
+                # Scan image for  '--severity HIGH,CRITICAL --exit-code 1' would fail the pipeline if High or Critical vulnerabilities are found.
+                trivy image --exit-code 1 --severity HIGH,CRITICAL --format table $(containerRegistry)/$(repository):$(tag) > trivy-results.txt
+                cat trivy-results.txt
+            displayName: 'Run Trivy vulnerability scan'
           
  
