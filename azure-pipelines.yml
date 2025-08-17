@@ -6,20 +6,20 @@ pool:
   name: Default
   demands: Agent.Name -equals azure-pipeline-agent
 
+variables:
+  containerRegistryConnection: 'ACR Connection'
+  repository: 'pet-clinic'
+  tag: '$(Build.BuildId)'
 
 stages: 
-  # - stage: Build
-  #   jobs: 
-  #     - job: MavenBuild
-  #       steps:
-         
 
-
-  - stage: SonarQubeAnalaysis
+  - stage: BuildAndAnalyze
+    displayName: Build and SonarQube Analaysis
     jobs:
-      - job: SonarQube
+      - job: BuildAndAnalyze
         steps:
           - task: SonarQubePrepare@7
+            displayName: 'Prepare SonarQube Analysis'
             inputs:
               SonarQube: 'sonarqube-connection'
               scannerMode: 'other'
@@ -29,6 +29,7 @@ stages:
                 sonar.projectName=Pet Clinic
           - script: echo "Building app using Maven"
           - task: Maven@4
+            displayName: 'Maven Build with SonarQube Analaysis'
             inputs:
               azureSubscription: 'Azure subscription 1(0879e13c-9acf-4be1-bc10-30b8bd6a97e7)'
               mavenPomFile: 'pom.xml'
@@ -37,9 +38,23 @@ stages:
               testResultsFiles: '**/surefire-reports/TEST-*.xml'
               javaHomeOption: 'JDKVersion'
           - task: SonarQubePublish@7
+            displayName: 'Publish SonarQube Results'
             inputs:
               pollingTimeoutSec: '300'
               
-
-
-    
+  - stage: DockerBuild
+    displayName: 'Build & Scan Docker Image'
+    jobs:
+      - job: DockerBuild
+        steps: 
+        - task: Docker@2
+          displayName: Buid Docker Image
+          inputs:
+            containerRegistry: '$(containerRegistryConnection)'
+            repository: '$(repository)'
+            command: 'build'
+            Dockerfile: 'Dockerfile'
+            buildContext: '.'
+         
+          
+ 
