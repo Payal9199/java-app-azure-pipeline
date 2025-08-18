@@ -14,10 +14,11 @@ variables:
 
 stages: 
 
-  - stage: BuildAndAnalyze
-    displayName: Build and SonarQube Analaysis
+  - stage: Build
+    displayName: 'Build and Analyze'
     jobs:
-      - job: BuildAndAnalyze
+      - job: MavenBuild
+        displayName: 'Build with Maven and Analayze with SonarQube'
         steps:
           - task: SonarQubePrepare@7
             displayName: 'Prepare SonarQube Analysis'
@@ -30,7 +31,7 @@ stages:
                 sonar.projectName=Pet Clinic
           - script: echo "Building app using Maven"
           - task: Maven@4
-            displayName: 'Maven Build with SonarQube Analaysis'
+            displayName: 'Run Maven build with SonarQube'
             inputs:
               azureSubscription: 'Azure subscription 1(0879e13c-9acf-4be1-bc10-30b8bd6a97e7)'
               mavenPomFile: 'pom.xml'
@@ -44,9 +45,11 @@ stages:
               pollingTimeoutSec: '300'
               
   - stage: DockerBuild
-    displayName: 'Build Docker Image'
+    displayName: 'Docker Build'
+    dependsOn: Build
     jobs:
-      - job: DockerBuild
+      - job: DockerImageBuild
+        displayName: 'Buid Docker Image'
         steps: 
         - task: Docker@2
           displayName: Buid Docker Image
@@ -57,19 +60,26 @@ stages:
             Dockerfile: 'Dockerfile'
             buildContext: '.'
 
-  - stage: Trivy
-    displayName: 'Scan Docker Image using Trivy'
+  - stage: Scan
+    displayName: 'Security Scan with Trivy'
     dependsOn: DockerBuild
     jobs:
       - job: Trivy
+        displayName: 'Scan Docker image with Trivy'
         steps:
           - task: Bash@3
+            displayName: 'Run Trivy Scan'
             inputs:
               targetType: 'inline'
               script: |
                 # Scan image for  '--severity HIGH,CRITICAL --exit-code 1' would fail the pipeline if High or Critical vulnerabilities are found.
-                trivy image --exit-code 1 --severity HIGH,CRITICAL --format table $(containerRegistry)/$(repository):$(tag) > trivy-results.txt
-                cat trivy-results.txt
-            displayName: 'Run Trivy vulnerability scan'
+                trivy image --exit-code 1 --severity HIGH,CRITICAL --format template --template "@contrib/html.tpl" -o $(Build.ArtifactStagingDirectory)/trivy-report.html $(containerRegistry)/$(repository):$(tag)
           
- 
+          - task: PublishBuildArtifacts@1
+            displayName: 'Publish Trivy HTML Report'
+            inputs:
+              PathtoPublish: '$(Build.ArtifactStagingDirectory)/trivy-report.html'
+              ArtifactName: 'TrivyHTMLReport'
+              publishLocation: 'Container'
+
+              
