@@ -102,12 +102,12 @@ stages:
         repository: '$(repository)'
         command: 'push'
 
-- stage: UpdateKubernetesManifest
+- stage: Update
   displayName: 'Update Kubernetes Manifest Files'
   dependsOn: DockerPush
   jobs:
-  - job: UpdateImageTag
-    displayName: 'Update Image Tag'
+  - job: UpdateImage
+    displayName: 'Update Image Name'
     steps:
     - task: Bash@3
       inputs:
@@ -119,8 +119,9 @@ stages:
           cd /tmp/tmp_repo 
           sed -i "s|image:.*|image: $(imageName)|g" k8s/petclinic.yml
           git add .
-          git commit -m "Updated image to  $(imageName)"
+          git commit -m "Updated image to  $(imageName) [skip ci]"
           git push origin
           rm -rf /tmp/temp_repo
+      displayName: 'Script to Update Image Name in k8s Deployment'
 
         
