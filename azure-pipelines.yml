@@ -11,7 +11,7 @@ variables:
   containerRegistry: 'moazfarrag.azurecr.io'
   repository: 'pet-clinic'
   tag: '$(Build.BuildId)'
-  htmlTemplate: /usr/local/share/trivy/templates/html.tpl
+  htmlTemplate: '@/usr/local/share/trivy/templates/html.tpl'
 
 
 stages: 
@@ -75,7 +75,7 @@ stages:
               targetType: 'inline'
               script: |
                 # Scan image for  '--severity HIGH,CRITICAL --exit-code 1' would fail the pipeline if High or Critical vulnerabilities are found.
-                trivy image --exit-code 1 --severity HIGH,CRITICAL --format template --template "@$htmlTemplate" -o $(Build.ArtifactStagingDirectory)/trivy-report.html $(containerRegistry)/$(repository):$(tag)
+                trivy image --exit-code 1 --severity HIGH,CRITICAL --format template --template $(htmlTemplate) -o $(Build.ArtifactStagingDirectory)/trivy-report.html $(containerRegistry)/$(repository):$(tag)
           
           - task: PublishBuildArtifacts@1
             displayName: 'Publish Trivy HTML Report'
