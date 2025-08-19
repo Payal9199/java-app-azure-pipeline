@@ -30,7 +30,7 @@ spec:
     spec:
       containers:
         - name: workload
-          image: moazfarrag.azurecr.io/pet-clinic:75
+          image: moazfarrag.azurecr.io/pet-clinic:76
           env:
             - name: SPRING_PROFILES_ACTIVE
               value: postgres
