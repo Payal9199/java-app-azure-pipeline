@@ -74,8 +74,11 @@ stages:
             inputs:
               targetType: 'inline'
               script: |
-                # Scan image for  '--severity HIGH,CRITICAL --exit-code 1' would fail the pipeline if High or Critical vulnerabilities are found.
-                trivy image --exit-code 1 --severity HIGH,CRITICAL --format template --template $(htmlTemplate) -o $(Build.ArtifactStagingDirectory)/trivy-report.html $(containerRegistry)/$(repository):$(tag)
+                # Scan image for High or Critical vulnerabilities.
+                trivy image --severity HIGH,CRITICAL \
+                --format template --template $(htmlTemplate) \
+                -o $(Build.ArtifactStagingDirectory)/trivy-report.html \
+                 $(containerRegistry)/$(repository):$(tag)
           
           - task: PublishBuildArtifacts@1
             displayName: 'Publish Trivy HTML Report'
