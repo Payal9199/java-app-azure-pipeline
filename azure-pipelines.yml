@@ -12,90 +12,115 @@ variables:
   repository: 'pet-clinic'
   tag: '$(Build.BuildId)'
   htmlTemplate: '@/usr/local/share/trivy/templates/html.tpl'
+  imageName: '$(containerRegistry)/$(repository):$(tag)'
+
 
 
 stages: 
+- stage: Build
+  displayName: 'Build and Analyze'
+  jobs:
+  - job: MavenBuild
+    displayName: 'Build with Maven and Analayze with SonarQube'
+    steps:
+    - task: SonarQubePrepare@7
+      displayName: 'Prepare SonarQube Analysis'
+      inputs:
+        SonarQube: 'sonarqube-connection'
+        scannerMode: 'other'
+        extraProperties: |
+          sonar.java.binaries=target/classes
+          sonar.projectKey=pet-clinic
+          sonar.projectName=Pet Clinic
+    - script: echo "Building app using Maven"
+    - task: Maven@4
+      displayName: 'Run Maven build with SonarQube'
+      inputs:
+        azureSubscription: 'Azure subscription 1(0879e13c-9acf-4be1-bc10-30b8bd6a97e7)'
+        mavenPomFile: 'pom.xml'
+        goals: 'clean verify sonar:sonar -Dsonar.branch.name='
+        publishJUnitResults: true
+        testResultsFiles: '**/surefire-reports/TEST-*.xml'
+        javaHomeOption: 'JDKVersion'
+    - task: SonarQubePublish@7
+      displayName: 'Publish SonarQube Results'
+      inputs:
+        pollingTimeoutSec: '300'
+            
+- stage: DockerBuild
+  displayName: 'Docker Build'
+  dependsOn: Build
+  jobs:
+  - job: DockerImageBuild
+    displayName: 'Buid Docker Image'
+    steps: 
+    - task: Docker@2
+      displayName: 'Buid Docker Image'
+      inputs:
+        containerRegistry: '$(containerRegistryConnection)'
+        repository: '$(repository)'
+        command: 'build'
+        Dockerfile: 'Dockerfile'
+        buildContext: '.'
 
-  - stage: Build
-    displayName: 'Build and Analyze'
-    jobs:
-      - job: MavenBuild
-        displayName: 'Build with Maven and Analayze with SonarQube'
-        steps:
-          - task: SonarQubePrepare@7
-            displayName: 'Prepare SonarQube Analysis'
-            inputs:
-              SonarQube: 'sonarqube-connection'
-              scannerMode: 'other'
-              extraProperties: |
-                sonar.java.binaries=target/classes
-                sonar.projectKey=pet-clinic
-                sonar.projectName=Pet Clinic
-          - script: echo "Building app using Maven"
-          - task: Maven@4
-            displayName: 'Run Maven build with SonarQube'
-            inputs:
-              azureSubscription: 'Azure subscription 1(0879e13c-9acf-4be1-bc10-30b8bd6a97e7)'
-              mavenPomFile: 'pom.xml'
-              goals: 'clean verify sonar:sonar -Dsonar.branch.name='
-              publishJUnitResults: true
-              testResultsFiles: '**/surefire-reports/TEST-*.xml'
-              javaHomeOption: 'JDKVersion'
-          - task: SonarQubePublish@7
-            displayName: 'Publish SonarQube Results'
-            inputs:
-              pollingTimeoutSec: '300'
-              
-  - stage: DockerBuild
-    displayName: 'Docker Build'
-    dependsOn: Build
-    jobs:
-      - job: DockerImageBuild
-        displayName: 'Buid Docker Image'
-        steps: 
-        - task: Docker@2
-          displayName: 'Buid Docker Image'
-          inputs:
-            containerRegistry: '$(containerRegistryConnection)'
-            repository: '$(repository)'
-            command: 'build'
-            Dockerfile: 'Dockerfile'
-            buildContext: '.'
+- stage: Scan
+  displayName: 'Security Scan with Trivy'
+  dependsOn: DockerBuild
+  jobs:
+  - job: Trivy
+    displayName: 'Scan Docker image with Trivy'
+    steps:
+    - task: Bash@3
+      displayName: 'Run Trivy Scan'
+      inputs:
+        targetType: 'inline'
+        script: |
+          # Scan image for High or Critical vulnerabilities.
+          trivy image --severity HIGH,CRITICAL \
+          --format template --template $(htmlTemplate) \
+          -o $(Build.ArtifactStagingDirectory)/trivy-report.html \
+          $(imageName)
 
-  - stage: Scan
-    displayName: 'Security Scan with Trivy'
-    dependsOn: DockerBuild
-    jobs:
-      - job: Trivy
-        displayName: 'Scan Docker image with Trivy'
-        steps:
-          - task: Bash@3
-            displayName: 'Run Trivy Scan'
-            inputs:
-              targetType: 'inline'
-              script: |
-                # Scan image for High or Critical vulnerabilities.
-                trivy image --severity HIGH,CRITICAL \
-                --format template --template $(htmlTemplate) \
-                -o $(Build.ArtifactStagingDirectory)/trivy-report.html \
-                 $(containerRegistry)/$(repository):$(tag)
-          
-          - task: PublishBuildArtifacts@1
-            displayName: 'Publish Trivy HTML Report'
-            inputs:
-              PathtoPublish: '$(Build.ArtifactStagingDirectory)/trivy-report.html'
-              ArtifactName: 'TrivyHTMLReport'
-              publishLocation: 'Container'
 
-  - stage: DockerPush
-    displayName: 'Docker Push'
-    jobs:
-      - job: DockerImagePush
-        displayName: 'Push Docker Image' 
-        steps:
-          - task: Docker@2
-            displayName: 'Push Docker Image to Azure Container Registry'
-            inputs:
-              containerRegistry: '$(containerRegistryConnection)'
-              repository: '$(repository)'
-              command: 'push'
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publish Trivy HTML Report'
+      inputs:
+        PathtoPublish: '$(Build.ArtifactStagingDirectory)/trivy-report.html'
+        ArtifactName: 'TrivyHTMLReport'
+        publishLocation: 'Container'
+
+- stage: DockerPush
+  displayName: 'Docker Push'
+  jobs:
+  - job: DockerImagePush
+    displayName: 'Push Docker Image' 
+    steps:
+    - task: Docker@2
+      displayName: 'Push Docker Image to Azure Container Registry'
+      inputs:
+        containerRegistry: '$(containerRegistryConnection)'
+        repository: '$(repository)'
+        command: 'push'
+
+- stage: UpdateKubernetesManifest
+  displayName: 'Update Kubernetes Manifest Files'
+  dependsOn: DockerPush
+  jobs:
+  - job: UpdateImageTag
+    displayName: 'Update Image Tag'
+    steps:
+    - task: Bash@3
+      inputs:
+        targetType: 'inline'
+        script: |
+          git config user.email $(GitHubEmail)
+          git config user.name $(GitHubName)
+          git clone https://$(GitHubToken)@github.com/moaz-mohamed/java-app-azure-pipeline.git /tmp/tmp_repo
+          cd /tmp/tmp_repo 
+          sed -i "s|image:.*|image: $(imageName)|g" k8s/petclinic.yml
+          git add .
+          git commit -m "Updated image to  $(imageName)"
+          git push origin
+          rm -rf /tmp/temp_repo
+
+        
