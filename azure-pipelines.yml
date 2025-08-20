@@ -125,7 +125,7 @@ stages:
       displayName: 'Script to Update Image Name in k8s Deployment'
 
 - stage: Deploy
-  dependsOn: DockerPush
+  dependsOn: Update
   jobs:
   - job: DeploytoAKS
     displayName: 'Deploy Application to AKS Cluster'      
@@ -142,6 +142,6 @@ stages:
         secretType: 'dockerRegistry'
         containerRegistryType: 'Azure Container Registry'
         azureSubscriptionEndpointForSecrets: 'Azure subscription 1(0879e13c-9acf-4be1-bc10-30b8bd6a97e7)'
-        azureContainerRegistry: 'moazfarrag.azurecr.io'
+        azureContainerRegistry: '$(containerRegistry)'
         secretName: 'acr-secret'
         outputFormat: 'yaml'
