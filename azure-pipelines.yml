@@ -115,8 +115,8 @@ stages:
         script: |
           git config user.email $(GitHubEmail)
           git config user.name $(GitHubName)
-          git clone https://$(GitHubToken)@github.com/moaz-mohamed/java-app-azure-pipeline.git /tmp_repo
-          cd /tmp_repo 
+          git clone https://$(GitHubToken)@github.com/moaz-mohamed/java-app-azure-pipeline.git
+          cd java-app-azure-pipeline
           sed -i "s|image:.*|image: $(imageName)|g" k8s/petclinic.yml
           git add .
           git commit -m "Updated image to  $(imageName) [skip ci]"
