@@ -150,6 +150,5 @@ stages:
         connectionType: 'kubernetesServiceConnection'
         kubernetesServiceConnection: 'AKS Connection'
         namespace: 'petclinic'
-        manifests: 'k8s/'
+        manifests: 'k8s/*'
         containers: '$(imageName)'
-        imagePullSecrets: 'acr-secret'
