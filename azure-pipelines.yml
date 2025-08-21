@@ -115,13 +115,12 @@ stages:
         script: |
           git config user.email $(GitHubEmail)
           git config user.name $(GitHubName)
-          git clone https://$(GitHubToken)@github.com/moaz-mohamed/java-app-azure-pipeline.git /tmp/tmp_repo
+          git clone https://$(GitHubToken)@github.com/moaz-mohamed/java-app-azure-pipeline.git /tmp_repo
           cd /tmp/tmp_repo 
           sed -i "s|image:.*|image: $(imageName)|g" k8s/petclinic.yml
           git add .
           git commit -m "Updated image to  $(imageName) [skip ci]"
           git push origin
-          rm -rf /tmp/temp_repo
       displayName: 'Script to Update Image Name in k8s Deployment'
 
 - stage: Deploy
@@ -152,3 +151,4 @@ stages:
         namespace: 'petclinic'
         manifests: 'k8s/*'
         containers: '$(imageName)'
+        imagePullSecrets: 'acr-secret'
