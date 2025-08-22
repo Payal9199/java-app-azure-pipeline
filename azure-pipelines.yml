@@ -52,10 +52,10 @@ stages:
   dependsOn: Build
   jobs:
   - job: DockerImageBuild
-    displayName: 'Buid Docker Image'
+    displayName: 'Build Docker Image'
     steps: 
     - task: Docker@2
-      displayName: 'Buid Docker Image'
+      displayName: 'Build Docker Image'
       inputs:
         containerRegistry: '$(containerRegistryConnection)'
         repository: '$(repository)'
@@ -129,20 +129,6 @@ stages:
   - job: DeploytoAKS
     displayName: 'Deploy Application to AKS Cluster'      
     steps:
-    # - task: Kubernetes@1
-    #   inputs:
-    #     connectionType: 'Kubernetes Service Connection'
-    #     kubernetesServiceEndpoint: 'AKS Connection'
-    #     namespace: 'petclinic'
-    #     command: 'apply'
-    #     useConfigurationFile: true
-    #     configuration: 'k8s/'
-    #     secretType: 'dockerRegistry'
-    #     containerRegistryType: 'Azure Container Registry'
-    #     azureSubscriptionEndpointForSecrets: 'Azure subscription 1(0879e13c-9acf-4be1-bc10-30b8bd6a97e7)'
-    #     azureContainerRegistry: '$(containerRegistry)'
-    #     secretName: 'acr-secret'
-    #     outputFormat: 'yaml'
     - task: KubernetesManifest@1
       inputs:
         action: 'deploy'
