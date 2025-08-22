@@ -49,7 +49,6 @@ stages:
             
 - stage: DockerBuild
   displayName: 'Docker Build'
-  dependsOn: Build
   jobs:
   - job: DockerImageBuild
     displayName: 'Build Docker Image'
@@ -65,7 +64,6 @@ stages:
 
 - stage: Scan
   displayName: 'Security Scan with Trivy'
-  dependsOn: DockerBuild
   jobs:
   - job: Trivy
     displayName: 'Scan Docker image with Trivy'
@@ -80,7 +78,6 @@ stages:
           --format template --template $(htmlTemplate) \
           -o $(Build.ArtifactStagingDirectory)/trivy-report.html \
           $(imageName)
-
 
     - task: PublishBuildArtifacts@1
       displayName: 'Publish Trivy HTML Report'
@@ -104,7 +101,6 @@ stages:
 
 - stage: Update
   displayName: 'Update Kubernetes Manifest Files'
-  dependsOn: DockerPush
   jobs:
   - job: UpdateImage
     displayName: 'Update Image Name'
@@ -124,7 +120,6 @@ stages:
       displayName: 'Script to Update Image Name in k8s Deployment'
 
 - stage: Deploy
-  dependsOn: Update
   jobs:
   - job: DeploytoAKS
     displayName: 'Deploy Application to AKS Cluster'      
@@ -137,4 +132,3 @@ stages:
         namespace: 'petclinic'
         manifests: 'k8s/*'
         containers: '$(imageName)'
-        imagePullSecrets: 'acr-secret'
