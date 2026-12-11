@@ -17,6 +17,7 @@ jobs:
         uses: actions/setup-java@v5
         with:
           java-version: '11'
+          distribution: 'temurin'
       # Step 3: Build and Test
       - name: Build java application
         run: mvn clean package 
