@@ -26,5 +26,16 @@ jobs:
         with:
           name: java-artifact
           path: target/*.jar
-   
+  deploy:
+     runs-on: ubuntu-latest
+     needs: build
+     steps:
+       - name: Download artifact
+         uses: actions/download-artifact@v4
+         with:
+           name: java-artifact
+           path: artifact/
+        # Step 6: Verify Artifact
+       - name: Check JAR File
+         run: ls -l artifact/
       
